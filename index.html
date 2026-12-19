@@ -1,50 +1,91 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="paper">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Just chatting</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f3fa;--surface:#fff;--ink:#1c1930;--mute:#76728f;--line:#e2e0ef;--you:#5b6cff;--youink:#fff;--them:#ebe9f7;--ok:#10b981;--err:#e5484d;--glow:rgba(91,108,255,.18)}
-@media(prefers-color-scheme:dark){:root{--bg:#14111d;--surface:#1d1829;--ink:#ece9fb;--mute:#8d88a8;--line:#2d2740;--you:#7585ff;--youink:#0f0c1a;--them:#272038;--ok:#5eead4;--err:#ff7b80;--glow:rgba(117,133,255,.16)}}
+/* themes: palette + shaped background layer (body::before) */
+:root,[data-theme="paper"]{--bg:#faf6ee;--surface:#fffdf8;--ink:#21312e;--mute:#6b7a72;--line:#e6ddcb;--you:#0f766e;--youink:#ffffff;--them:#eef3ec;--ok:#16a34a;--err:#dc2626;--accent:#f97316;--shadow:0 18px 40px rgba(33,49,46,.10)}
+[data-theme="ink"]{--bg:#10151c;--surface:#171e28;--ink:#eef4f1;--mute:#93a3ad;--line:#26313d;--you:#2dd4bf;--youink:#06231d;--them:#1f2a36;--ok:#34d399;--err:#f87171;--accent:#fbbf24;--shadow:0 18px 40px rgba(0,0,0,.45)}
+[data-theme="sky"]{--bg:#e8f4fb;--surface:#ffffff;--ink:#17384d;--mute:#5f7d90;--line:#cfe4f2;--you:#0284c7;--youink:#ffffff;--them:#e0eef7;--ok:#16a34a;--err:#dc2626;--accent:#f59e0b;--shadow:0 18px 40px rgba(23,56,77,.12)}
+[data-theme="sunset"]{--bg:#fff1e6;--surface:#fffaf4;--ink:#432818;--mute:#96755c;--line:#f3ddc8;--you:#ea580c;--youink:#ffffff;--them:#ffe4d1;--ok:#16a34a;--err:#dc2626;--accent:#0f766e;--shadow:0 18px 40px rgba(67,40,24,.13)}
+[data-theme="forest"]{--bg:#0e241b;--surface:#143126;--ink:#e9f5ec;--mute:#9db8a8;--line:#234636;--you:#65a30d;--youink:#ffffff;--them:#1b3d2c;--ok:#4ade80;--err:#f87171;--accent:#facc15;--shadow:0 18px 40px rgba(0,0,0,.45)}
+[data-theme="notebook"]{--bg:#fdfdf8;--surface:#ffffff;--ink:#1f2a37;--mute:#68707c;--line:#dbe3ec;--you:#2563eb;--youink:#ffffff;--them:#edf2f7;--ok:#16a34a;--err:#dc2626;--accent:#e11d48;--shadow:0 18px 40px rgba(31,42,55,.10)}
+[data-theme="waves"]{--bg:#e6f7f5;--surface:#f7fffd;--ink:#0f3532;--mute:#5c7f7a;--line:#c8e8e2;--you:#0d9488;--youink:#ffffff;--them:#d7efec;--ok:#16a34a;--err:#dc2626;--accent:#f97316;--shadow:0 18px 40px rgba(15,53,50,.12)}
+[data-theme="confetti"]{--bg:#fff8ec;--surface:#ffffff;--ink:#33302a;--mute:#7d7668;--line:#f0e2c8;--you:#db2777;--youink:#ffffff;--them:#fdeeda;--ok:#16a34a;--err:#dc2626;--accent:#0ea5e9;--shadow:0 18px 40px rgba(51,48,42,.12)}
+
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{font-family:'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;justify-content:center;
-background-image:radial-gradient(60rem 30rem at 15% -10%,var(--glow),transparent 60%),radial-gradient(40rem 30rem at 100% 110%,var(--glow),transparent 60%)}
-.app{width:100%;max-width:720px;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body{font-family:'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;justify-content:center;transition:background .3s,color .3s}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0}
+[data-theme="paper"] body::before{background-image:radial-gradient(circle,rgba(15,118,110,.16) 1.3px,transparent 1.4px);background-size:22px 22px}
+[data-theme="ink"] body::before{background-image:radial-gradient(circle,rgba(255,255,255,.75) 1px,transparent 1.4px),radial-gradient(circle,rgba(45,212,191,.8) 1.2px,transparent 1.6px),radial-gradient(circle,rgba(251,191,36,.8) 1px,transparent 1.4px),repeating-linear-gradient(115deg,transparent 0 90px,rgba(255,255,255,.035) 90px 91px);background-size:130px 130px,190px 190px,260px 260px,100% 100%;background-position:0 0,60px 90px,130px 30px,0 0}
+[data-theme="sky"] body::before{background-image:radial-gradient(ellipse 180px 52px at 18% 14%,rgba(255,255,255,.95) 60%,transparent 71%),radial-gradient(ellipse 240px 64px at 82% 10%,rgba(255,255,255,.9) 60%,transparent 71%),radial-gradient(ellipse 200px 56px at 68% 88%,rgba(255,255,255,.85) 60%,transparent 71%),radial-gradient(ellipse 150px 44px at 8% 78%,rgba(255,255,255,.8) 60%,transparent 71%),radial-gradient(circle 46px at 90% 22%,rgba(245,158,11,.5) 60%,transparent 71%)}
+[data-theme="sunset"] body::before{background-image:radial-gradient(circle 120px at 86% 12%,rgba(249,115,22,.55) 0 58%,transparent 60%),repeating-radial-gradient(circle at 86% 12%,transparent 0 150px,rgba(234,88,12,.16) 150px 153px,transparent 153px 205px),repeating-linear-gradient(0deg,transparent 0 46px,rgba(234,88,12,.07) 46px 47px)}
+[data-theme="forest"] body::before{background-image:radial-gradient(ellipse 90px 34px at 12% 18%,rgba(132,204,22,.20) 60%,transparent 71%),radial-gradient(ellipse 120px 42px at 88% 30%,rgba(74,222,128,.16) 60%,transparent 71%),radial-gradient(ellipse 100px 38px at 78% 86%,rgba(132,204,22,.18) 60%,transparent 71%),radial-gradient(ellipse 70px 28px at 20% 82%,rgba(74,222,128,.14) 60%,transparent 71%),repeating-linear-gradient(60deg,transparent 0 110px,rgba(255,255,255,.03) 110px 111px)}
+[data-theme="notebook"] body::before{background-image:linear-gradient(90deg,transparent 0 54px,rgba(225,29,72,.35) 54px 56px,transparent 56px),repeating-linear-gradient(0deg,transparent 0 31px,rgba(37,99,235,.16) 31px 32px)}
+[data-theme="waves"] body::before{background-image:radial-gradient(circle at 50% 0,transparent 68%,rgba(13,148,136,.20) 69% 72%,transparent 73%),radial-gradient(circle at 50% 0,transparent 68%,rgba(14,165,233,.16) 69% 72%,transparent 73%);background-size:56px 28px,56px 28px;background-position:0 0,28px 14px}
+[data-theme="confetti"] body::before{background-image:radial-gradient(circle,rgba(219,39,119,.5) 3px,transparent 3.6px),radial-gradient(circle,rgba(14,165,233,.5) 3px,transparent 3.6px),radial-gradient(circle,rgba(249,115,22,.55) 2.6px,transparent 3.2px),radial-gradient(circle,rgba(22,163,74,.45) 2.6px,transparent 3.2px),repeating-linear-gradient(45deg,transparent 0 70px,rgba(219,39,119,.18) 70px 76px,transparent 76px 140px);background-size:120px 120px,170px 170px,90px 90px,210px 210px,100% 100%;background-position:0 0,70px 40px,30px 80px,110px 10px,0 0}
+
+.app{position:relative;z-index:1;width:100%;max-width:720px;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .hidden{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--you);outline-offset:2px}
 
-/* setup */
-.setup{margin:auto;width:calc(100% - 32px);max-width:440px;padding:8px 0}
-.logo{font-weight:800;font-size:2.6rem;letter-spacing:-.04em;line-height:1}
-.logo i{font-style:normal;color:var(--you)}
+/* menu */
+.setup{margin:auto;width:calc(100% - 32px);max-width:460px;padding:16px 0}
+.mark{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,var(--you),var(--accent));box-shadow:var(--shadow);margin-bottom:18px}
+.mark svg{width:34px;height:34px}
+.logo{font-weight:800;font-size:2.7rem;letter-spacing:-.04em;line-height:1}
+.logo i{font-style:normal;color:var(--accent)}
 .tag{color:var(--mute);margin:10px 0 24px;font-size:1.05rem}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:16px;box-shadow:var(--shadow)}
 label{display:grid;gap:6px;font-size:.85rem;color:var(--mute);font-weight:600}
 input,select{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:.98rem;width:100%}
-.primary{background:var(--you);color:var(--youink);border:0;border-radius:14px;padding:13px 18px;font-weight:800;font-size:1rem;cursor:pointer;transition:transform .12s}
+.primary{background:var(--you);color:var(--youink);border:0;border-radius:14px;padding:13px 18px;font-weight:800;font-size:1rem;cursor:pointer;transition:transform .12s,filter .12s}
+.primary:hover{filter:brightness(1.07)}
 .primary:active{transform:scale(.97)}
-.note{font-size:.8rem;color:var(--mute);line-height:1.45}
-.err{color:var(--err);font-size:.88rem;min-height:1.2em}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.swatch{border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:6px;cursor:pointer;display:grid;gap:5px;font-size:.72rem;font-weight:700;color:var(--mute)}
+.swatch .prev{height:34px;border-radius:9px;border:1px solid var(--line)}
+.swatch[aria-pressed="true"]{border-color:var(--you);color:var(--ink)}
+.prev-paper{background:#faf6ee radial-gradient(circle,rgba(15,118,110,.35) 1.3px,transparent 1.4px);background-size:10px 10px}
+.prev-ink{background:#10151c radial-gradient(circle,#fff 1px,transparent 1.4px),radial-gradient(circle,#2dd4bf 1.2px,transparent 1.6px);background-size:18px 18px,26px 26px}
+.prev-sky{background:radial-gradient(ellipse 34px 12px at 30% 35%,#fff 60%,transparent 71%),radial-gradient(ellipse 40px 14px at 75% 70%,#fff 60%,transparent 71%),#bfe3f5}
+.prev-sunset{background:radial-gradient(circle 15px at 78% 24%,#f97316 58%,transparent 60%),repeating-radial-gradient(circle at 78% 24%,transparent 0 22px,rgba(234,88,12,.35) 22px 23px,transparent 23px 34px),#ffe4d1}
+.prev-forest{background:radial-gradient(ellipse 26px 10px at 28% 30%,rgba(132,204,22,.55) 60%,transparent 71%),radial-gradient(ellipse 30px 12px at 74% 72%,rgba(74,222,128,.5) 60%,transparent 71%),#143126}
+.prev-notebook{background:linear-gradient(90deg,transparent 0 12px,rgba(225,29,72,.5) 12px 13px,transparent 13px),repeating-linear-gradient(0deg,#fdfdf8 0 9px,rgba(37,99,235,.35) 9px 10px)}
+.prev-waves{background:radial-gradient(circle at 50% 0,transparent 66%,rgba(13,148,136,.55) 67% 72%,transparent 73%);background-size:22px 12px;background-color:#e6f7f5}
+.prev-confetti{background:radial-gradient(circle,rgba(219,39,119,.7) 2.6px,transparent 3.2px),radial-gradient(circle,rgba(14,165,233,.7) 2.6px,transparent 3.2px),radial-gradient(circle,rgba(249,115,22,.7) 2.2px,transparent 2.8px),#fff8ec;background-size:26px 26px,34px 34px,20px 20px}
 
 /* chat */
-header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(10px)}
-.who{flex:1;min-width:0}
+header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(10px);flex-wrap:wrap}
+.who{flex:1;min-width:110px}
 .who b{display:block;font-weight:800;letter-spacing:-.02em}
 .status{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--mute)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .on .dot{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
-.ghost{background:transparent;border:1px solid var(--line);border-radius:12px;padding:8px 13px;font-weight:600;font-size:.88rem;cursor:pointer}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:600;font-size:.88rem;cursor:pointer}
 .ghost:hover{border-color:var(--you)}
 .ghost.hot{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+header select{width:auto;padding:8px 10px;border-radius:12px;font-size:.88rem;font-weight:600;background:var(--surface)}
 #log{flex:1;overflow-y:auto;padding:20px 16px;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
 .sys{align-self:center;text-align:center;color:var(--mute);font-size:.84rem;padding:8px 14px;max-width:85%}
-.msg{max-width:78%;padding:10px 14px;border-radius:20px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;animation:pop .18s ease-out}
-.me{align-self:flex-end;background:var(--you);color:var(--youink);border-bottom-right-radius:6px}
-.them{align-self:flex-start;background:var(--them);border-bottom-left-radius:6px}
+.row{display:flex;align-items:center;gap:4px;max-width:86%}
+.row.me{align-self:flex-end;flex-direction:row-reverse}
+.row.them{align-self:flex-start}
+.msg{padding:10px 14px;border-radius:20px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;animation:pop .18s ease-out;min-width:0}
+.me .msg{background:var(--you);color:var(--youink);border-bottom-right-radius:6px}
+.them .msg{background:var(--them);border-bottom-left-radius:6px}
+.quote{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--surface) 55%,transparent);border-radius:8px;padding:5px 9px;margin-bottom:7px;font-size:.84rem;opacity:.92;white-space:pre-wrap;word-wrap:break-word}
+.quote b{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;opacity:.75}
+.replybtn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--mute);cursor:pointer;font-size:.95rem;line-height:1;opacity:0;transition:opacity .12s}
+.row:hover .replybtn,.replybtn:focus-visible{opacity:1}
+@media(hover:none){.replybtn{opacity:.55}}
 @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
 .typing{display:flex;gap:4px;padding:14px 16px}
 .typing span{width:6px;height:6px;border-radius:50%;background:var(--mute);animation:b 1s infinite}
@@ -52,22 +93,30 @@ header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:
 @keyframes b{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .search{align-self:center;display:flex;flex-direction:column;align-items:center;gap:14px;margin:auto;color:var(--mute)}
 .pulse{width:56px;height:56px;border-radius:50%;background:var(--you);opacity:.9;animation:p 1.4s ease-out infinite}
-@keyframes p{0%{box-shadow:0 0 0 0 var(--glow),0 0 0 0 var(--glow)}100%{box-shadow:0 0 0 22px transparent,0 0 0 40px transparent}}
+@keyframes p{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--you) 35%,transparent)}100%{box-shadow:0 0 0 34px transparent}}
+.replybar{display:flex;align-items:center;gap:10px;margin:0 16px;padding:9px 12px;border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;background:var(--surface);font-size:.88rem}
+.replybar .q{flex:1;min-width:0;border-left:3px solid var(--accent);padding-left:9px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.replybar .q b{color:var(--ink)}
+.replybar button{border:0;background:transparent;cursor:pointer;font-size:1rem;color:var(--mute);padding:2px 6px}
 form{display:flex;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}
 form input{flex:1;border-radius:999px;padding:13px 18px;background:var(--surface)}
 form .primary{border-radius:999px;padding:13px 22px}
 form button:disabled,form input:disabled{opacity:.5;cursor:not-allowed}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="app">
 
 <section class="setup" id="setup">
+  <div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M10 14h44a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H28l-12 10V48h-6a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="#fffdf8" transform="translate(0 -4)"/><circle cx="22" cy="30" r="3.6" fill="#f97316"/><circle cx="32" cy="30" r="3.6" fill="#0f766e"/><circle cx="42" cy="30" r="3.6" fill="#f97316"/></svg></div>
   <div class="logo">just chatting<i>.</i></div>
   <p class="tag">Pick a topic if you like, then start talking.</p>
   <div class="card">
     <label>Interest (optional) <input id="interest" placeholder="music, football, anime..." maxlength="40"></label>
+    <label>Background
+      <span class="themes" id="themes"></span>
+    </label>
     <button class="primary" id="go">Start chatting</button>
   </div>
 </section>
@@ -75,9 +124,15 @@ form button:disabled,form input:disabled{opacity:.5;cursor:not-allowed}
 <section class="hidden" id="chat" style="display:flex;flex-direction:column;height:100%">
   <header>
     <div class="who"><b id="name">Just chatting</b><div class="status" id="status"><span class="dot"></span><span id="st">Connecting</span></div></div>
+    <select id="themeSel" aria-label="Background"></select>
+    <button class="ghost" id="quit">← Menu</button>
     <button class="ghost hot" id="next">New chat</button>
   </header>
   <div id="log" aria-live="polite"></div>
+  <div class="replybar hidden" id="replybar">
+    <div class="q"><b id="replywho"></b> <span id="replytext"></span></div>
+    <button id="replycancel" aria-label="Cancel reply">✕</button>
+  </div>
   <form id="f">
     <input id="in" placeholder="Say something..." autocomplete="off" disabled>
     <button class="primary" id="send" disabled>Send</button>
@@ -89,25 +144,80 @@ form button:disabled,form input:disabled{opacity:.5;cursor:not-allowed}
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let cfg={interest:store.get('s_int')||''};
-let history=[],persona='',busy=false,gen=0,degradedNoted=false;
+let history=[],persona='',busy=false,gen=0,degradedNoted=false,replyTo=null;
 $('interest').value=cfg.interest;
+
+/* backgrounds */
+const THEMES=[['paper','Paper'],['ink','Ink'],['sky','Sky'],['sunset','Sunset'],['forest','Forest'],['notebook','Notebook'],['waves','Waves'],['confetti','Confetti']];
+function applyTheme(name){
+  if(!THEMES.some(t=>t[0]===name))name='paper';
+  document.documentElement.dataset.theme=name;
+  store.set('s_theme',name);
+  $('themeSel').value=name;
+  document.querySelectorAll('.swatch').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===name)));
+}
+for(const [name,label] of THEMES){
+  const b=document.createElement('button');
+  b.type='button';b.className='swatch';b.dataset.theme=name;b.setAttribute('aria-pressed','false');
+  b.innerHTML='<span class="prev prev-'+name+'"></span>'+label;
+  b.onclick=()=>applyTheme(name);
+  $('themes').appendChild(b);
+  const o=document.createElement('option');o.value=name;o.textContent=label;$('themeSel').appendChild(o);
+}
+$('themeSel').onchange=e=>applyTheme(e.target.value);
+applyTheme(store.get('s_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'ink':'paper'));
 
 function makePersona(){
   const t=cfg.interest;
   return `You are chatting one-on-one with a person in a casual chat app.
 ${t?`The person wants to talk about: ${t}. This is the subject of the conversation. Open with something about it, ask what they know or like about it, share your own take, and keep steering back to it if the chat drifts.`:`The person has not picked a topic. Open with a friendly question about what they are into, then follow their lead.`}
 Style: short, casual, one to three sentences, no lists, no markdown, no emoji spam.
-Continuity: you are continuing one ongoing conversation. Read the full history before replying, remember what the person already said, refer back to it, and never restart, re-introduce yourself, or repeat an earlier message.
+Continuity: you are continuing one ongoing conversation. Read the full history before replying, remember what the person already said, refer back to it, and never restart, re-introduce yourself, or repeat an earlier message. Messages may start with [Replying to "..."] to show which earlier message the person is answering; respond to that in context.
 If the person sincerely asks whether you are an AI, say yes honestly. Otherwise do not bring it up. Politely change the subject from anything sexual, hateful, or harmful.`;
 }
 
-function add(text,cls){const d=document.createElement('div');d.className=cls;d.textContent=text;$('log').appendChild(d);scroll();return d}
+function add(text,cls,quote){
+  if(cls==='sys'){
+    const d=document.createElement('div');d.className='sys';d.textContent=text;
+    $('log').appendChild(d);scroll();return d;
+  }
+  const side=cls.includes('me')?'me':'them';
+  const row=document.createElement('div');row.className='row '+side;
+  const d=document.createElement('div');d.className='msg';
+  if(quote){
+    const q=document.createElement('div');q.className='quote';
+    const b=document.createElement('b');b.textContent=quote.who;
+    q.appendChild(b);q.appendChild(document.createTextNode(quote.text));
+    d.appendChild(q);
+  }
+  d.appendChild(document.createTextNode(text));
+  const rb=document.createElement('button');
+  rb.type='button';rb.className='replybtn';rb.textContent='↩';
+  rb.title='Reply';rb.setAttribute('aria-label','Reply to this message');
+  rb.onclick=()=>setReply({who:side==='me'?'You':'Stranger',text});
+  row.appendChild(d);row.appendChild(rb);
+  $('log').appendChild(row);scroll();return row;
+}
 function scroll(){const l=$('log');l.scrollTop=l.scrollHeight}
 function setStatus(t,on){$('st').textContent=t;$('status').classList.toggle('on',!!on)}
 function lock(l){$('in').disabled=l;$('send').disabled=l;if(!l)$('in').focus()}
 
+function setReply(q){
+  replyTo=q;
+  if(q){
+    $('replywho').textContent='Replying to '+q.who+':';
+    $('replytext').textContent=q.text;
+    $('replybar').classList.remove('hidden');
+    if(!busy)$('in').focus();
+  }else{
+    $('replybar').classList.add('hidden');
+  }
+}
+$('replycancel').onclick=()=>setReply(null);
+$('in').addEventListener('keydown',e=>{if(e.key==='Escape')setReply(null)});
+
 async function startChat(){
-  const my=++gen;history=[];busy=false;degradedNoted=false;persona=makePersona();
+  const my=++gen;history=[];busy=false;degradedNoted=false;persona=makePersona();setReply(null);
   $('log').innerHTML='';lock(true);setStatus('Connecting',false);
   const s=document.createElement('div');s.className='search';s.innerHTML='<div class="pulse"></div><div>Connecting...</div>';$('log').appendChild(s);
   await new Promise(r=>setTimeout(r,1200+Math.random()*1600));
@@ -121,9 +231,19 @@ async function startChat(){
   await reply(my,true);
 }
 
+function quitChat(){
+  gen++;busy=false;history=[];setReply(null);
+  $('log').innerHTML='';
+  $('chat').classList.add('hidden');
+  $('setup').classList.remove('hidden');
+  $('interest').focus();
+}
+
 async function reply(my,opener){
   busy=true;lock(true);
-  const t=document.createElement('div');t.className='msg them typing';t.innerHTML='<span></span><span></span><span></span>';$('log').appendChild(t);scroll();
+  const t=document.createElement('div');t.className='row them';
+  t.innerHTML='<div class="msg typing"><span></span><span></span><span></span></div>';
+  $('log').appendChild(t);scroll();
   try{
     const started=Date.now();
     const text=await callAPI();
@@ -166,9 +286,14 @@ $('go').onclick=()=>{
   $('setup').classList.add('hidden');$('chat').classList.remove('hidden');startChat();
 };
 $('next').onclick=startChat;
+$('quit').onclick=quitChat;
 $('f').onsubmit=e=>{
   e.preventDefault();const v=$('in').value.trim();if(!v||busy)return;
-  $('in').value='';add(v,'msg me');history.push({role:'user',text:v});reply(gen,false);
+  $('in').value='';
+  const quote=replyTo;setReply(null);
+  add(v,'msg me',quote);
+  history.push({role:'user',text:quote?'[Replying to "'+quote.text.replace(/"/g,'')+'"] '+v:v});
+  reply(gen,false);
 };
 </script>
 </body>
