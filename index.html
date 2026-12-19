@@ -81,8 +81,11 @@ header select{width:auto;padding:8px 10px;border-radius:12px;font-size:.88rem;fo
 .msg{padding:10px 14px;border-radius:20px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;animation:pop .18s ease-out;min-width:0}
 .me .msg{background:var(--you);color:var(--youink);border-bottom-right-radius:6px}
 .them .msg{background:var(--them);border-bottom-left-radius:6px}
-.quote{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--surface) 55%,transparent);border-radius:8px;padding:5px 9px;margin-bottom:7px;font-size:.84rem;opacity:.92;white-space:pre-wrap;word-wrap:break-word}
-.quote b{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;opacity:.75}
+.quote{border-left:3px solid var(--accent);border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:.86rem;line-height:1.35;white-space:pre-wrap;word-wrap:break-word}
+.me .quote{background:color-mix(in srgb,var(--youink) 20%,transparent);color:var(--youink)}
+.them .quote{background:color-mix(in srgb,var(--surface) 72%,transparent);color:var(--ink)}
+.quote b{display:block;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.72;margin-bottom:2px}
+.quote .qtext{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .replybtn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--mute);cursor:pointer;font-size:.95rem;line-height:1;opacity:0;transition:opacity .12s}
 .row:hover .replybtn,.replybtn:focus-visible{opacity:1}
 @media(hover:none){.replybtn{opacity:.55}}
@@ -186,15 +189,16 @@ function add(text,cls,quote){
   const d=document.createElement('div');d.className='msg';
   if(quote){
     const q=document.createElement('div');q.className='quote';
-    const b=document.createElement('b');b.textContent=quote.who;
-    q.appendChild(b);q.appendChild(document.createTextNode(quote.text));
+    const b=document.createElement('b');b.textContent='Replying';
+    const qt=document.createElement('span');qt.className='qtext';qt.textContent=quote.text;
+    q.appendChild(b);q.appendChild(qt);
     d.appendChild(q);
   }
   d.appendChild(document.createTextNode(text));
   const rb=document.createElement('button');
   rb.type='button';rb.className='replybtn';rb.textContent='↩';
   rb.title='Reply';rb.setAttribute('aria-label','Reply to this message');
-  rb.onclick=()=>setReply({who:side==='me'?'You':'Stranger',text});
+  rb.onclick=()=>setReply({text});
   row.appendChild(d);row.appendChild(rb);
   $('log').appendChild(row);scroll();return row;
 }
@@ -205,7 +209,7 @@ function lock(l){$('in').disabled=l;$('send').disabled=l;if(!l)$('in').focus()}
 function setReply(q){
   replyTo=q;
   if(q){
-    $('replywho').textContent='Replying to '+q.who+':';
+    $('replywho').textContent='Replying:';
     $('replytext').textContent=q.text;
     $('replybar').classList.remove('hidden');
     if(!busy)$('in').focus();
