@@ -3,15 +3,21 @@
 // (Pages project > Settings > Variables and secrets). It is never
 // sent to the browser or stored in this repository.
 
-// Model chain, tried in order. All are free OpenRouter chat models.
-// The last one is a small model, so the page warns that quality
-// might worsen when a reply comes from it.
-const MODELS = [
-  { id: 'nvidia/nemotron-3.5-super-vl:free', maxTokens: 400, reasoningOff: true },
-  { id: 'google/gemma-4-31b-it:free', maxTokens: 400, reasoningOff: true },
-  { id: 'z-ai/glm-5.3:free', maxTokens: 2000, reasoningOff: false },
-  { id: 'liquid/lfm-3-1.7b:free', maxTokens: 2000, reasoningOff: false, degraded: true },
-];
+// The page sends only a chat selection ("deep", "normal" or "stress");
+// model names never reach the browser. Each selection routes to its own
+// model first, with the others as fallbacks if it fails. All are free
+// OpenRouter chat models. When a reply falls back to the small model
+// (and the person did not pick the light selection), the page warns
+// that chat quality might worsen.
+const NEMOTRON = { id: 'nvidia/nemotron-3.5-super-vl:free', maxTokens: 400, reasoningOff: true };
+const GEMMA = { id: 'google/gemma-4-31b-it:free', maxTokens: 400, reasoningOff: true };
+const GLM = { id: 'z-ai/glm-5.3:free', maxTokens: 2000, reasoningOff: false };
+const LFM = { id: 'liquid/lfm-3-1.7b:free', maxTokens: 2000, reasoningOff: false, degraded: true };
+const CHAINS = {
+  deep: [NEMOTRON, GEMMA, GLM, LFM],
+  normal: [GLM, GEMMA, LFM],
+  stress: [LFM, GLM, GEMMA],
+};
 const MAX_MESSAGES = 41;
 const MAX_MESSAGE_CHARS = 4000;
 const MAX_TOTAL_CHARS = 24000;
@@ -88,7 +94,8 @@ export async function onRequestPost(context) {
 
   // Models and generation settings are fixed here, server-side, so the
   // proxy cannot be used to call other (paid) models with this key.
-  for (const model of MODELS) {
+  const mode = ['deep', 'normal', 'stress'].includes(body.mode) ? body.mode : 'normal';
+  for (const model of CHAINS[mode]) {
     let text = null;
     try {
       text = await tryModel(model, key, clean);
@@ -96,11 +103,8 @@ export async function onRequestPost(context) {
       text = null;
     }
     if (text) {
-      const headers = {
-        'Content-Type': 'application/json',
-        'X-Chat-Model': model.id,
-      };
-      if (model.degraded) headers['X-Quality-Worsened'] = '1';
+      const headers = { 'Content-Type': 'application/json' };
+      if (model.degraded && mode !== 'stress') headers['X-Quality-Worsened'] = '1';
       return new Response(text, { status: 200, headers });
     }
   }
