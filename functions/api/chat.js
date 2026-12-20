@@ -146,3 +146,28 @@ export async function onRequestPost(context) {
 
   return json({ error: 'server unavailable' }, 503);
 }
+
+// Temporary diagnostic: GET /api/chat reports whether the key is
+// configured and the free-model daily quota (numbers only, no key).
+export async function onRequestGet(context) {
+  const key = context.env.OPENROUTER_API_KEY;
+  if (!key) return json({ keyConfigured: false }, 503);
+  try {
+    const r = await fetch('https://openrouter.ai/api/v1/key', {
+      headers: { 'Authorization': 'Bearer ' + key },
+      signal: AbortSignal.timeout(10000),
+    });
+    const j = await r.json().catch(() => ({}));
+    const d = j.data || {};
+    return json({
+      keyConfigured: true,
+      upstreamStatus: r.status,
+      freeDaily: d.free_model_daily_requests || null,
+      usage: d.usage ?? null,
+      limit: d.limit ?? null,
+      limitRemaining: d.limit_remaining ?? null,
+    }, 200);
+  } catch {
+    return json({ keyConfigured: true, upstreamStatus: 0 }, 502);
+  }
+}
