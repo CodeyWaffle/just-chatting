@@ -49,6 +49,11 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:12p
 .primary{background:var(--you);color:var(--youink);border:0;border-radius:14px;padding:13px 18px;font-weight:800;font-size:1rem;cursor:pointer;transition:transform .12s,filter .12s}
 .primary:hover{filter:brightness(1.07)}
 .primary:active{transform:scale(.97)}
+.modes{display:grid;gap:8px}
+.mode{border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:11px 13px;cursor:pointer;text-align:left;display:grid;gap:2px;color:var(--ink)}
+.mode b{font-size:.98rem}
+.mode span{font-size:.82rem;color:var(--mute);font-weight:500}
+.mode[aria-pressed="true"]{border-color:var(--you);background:color-mix(in srgb,var(--you) 12%,var(--surface))}
 .themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .swatch{border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:6px;cursor:pointer;display:grid;gap:5px;font-size:.72rem;font-weight:700;color:var(--mute)}
 .swatch .prev{height:34px;border-radius:9px;border:1px solid var(--line)}
@@ -118,6 +123,9 @@ form button:disabled,form input:disabled{opacity:.5;cursor:not-allowed}
   <p class="tag">Pick a topic if you like, then start talking.</p>
   <div class="card">
     <label>Interest (optional) <input id="interest" placeholder="music, football, anime..." maxlength="40"></label>
+    <label>Chat selection
+      <span class="modes" id="modes"></span>
+    </label>
     <label>Background
       <span class="themes" id="themes"></span>
     </label>
@@ -147,10 +155,33 @@ form button:disabled,form input:disabled{opacity:.5;cursor:not-allowed}
 <script>
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let cfg={interest:store.get('s_int')||''};
+let cfg={interest:store.get('s_int')||'',mode:store.get('s_mode')||'normal'};
+let chatMode=cfg.mode;
 let history=[],persona='',busy=false,gen=0,degradedNoted=false,replyTo=null,msgCount=0,chatEnded=false;
 const CONTEXT_LIMIT=40;
 $('interest').value=cfg.interest;
+
+/* chat selection */
+const MODES=[
+  ['deep','I wanna think deep','Slow down and explore an idea together'],
+  ['normal','Discuss normal topics','Everyday conversation, anything goes'],
+  ['stress','Just wanna chat without stress','Light and easy, no pressure'],
+];
+function applyMode(name){
+  if(!MODES.some(m=>m[0]===name))name='normal';
+  cfg.mode=name;store.set('s_mode',name);
+  document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===name)));
+}
+for(const [name,label,desc] of MODES){
+  const b=document.createElement('button');
+  b.type='button';b.className='mode';b.dataset.mode=name;b.setAttribute('aria-pressed','false');
+  const t=document.createElement('b');t.textContent=label;
+  const d=document.createElement('span');d.textContent=desc;
+  b.appendChild(t);b.appendChild(d);
+  b.onclick=()=>applyMode(name);
+  $('modes').appendChild(b);
+}
+applyMode(cfg.mode);
 
 /* backgrounds */
 const THEMES=[['paper','Paper'],['ink','Ink'],['sky','Sky'],['sunset','Sunset'],['forest','Forest'],['notebook','Notebook'],['waves','Waves'],['confetti','Confetti']];
@@ -176,7 +207,7 @@ function makePersona(){
   const t=cfg.interest;
   return `You are chatting one-on-one with a person in a casual chat app.
 ${t?`The person wants to talk about: ${t}. This is the subject of the conversation. Open with something about it, ask what they know or like about it, share your own take, and keep steering back to it if the chat drifts.`:`The person has not picked a topic. Open with a friendly question about what they are into, then follow their lead.`}
-Style: short, casual, one to three sentences, no lists, no markdown, no emoji spam.
+${chatMode==='deep'?'Style: thoughtful and curious. Explore ideas a little deeper, ask good follow-up questions, and share your own view. A few sentences is fine when the topic deserves it, but stay conversational, no lists, no markdown, no emoji spam.':chatMode==='stress'?'Style: light, relaxed and low-pressure, like an easygoing friend. Keep it short and playful, steer toward pleasant everyday things, and do not push heavy or stressful topics unless the person brings them up. No lists, no markdown, no emoji spam.':'Style: short, casual, one to three sentences, no lists, no markdown, no emoji spam.'}
 Continuity: you are continuing one ongoing conversation. Read the full history before replying, remember what the person already said, refer back to it, and never restart, re-introduce yourself, or repeat an earlier message. Messages may start with [Replying to "..."] to show which earlier message the person is answering; respond to that in context.
 If the person sincerely asks whether you are an AI, say yes honestly. Otherwise do not bring it up. Politely change the subject from anything sexual, hateful, or harmful.`;
 }
@@ -239,7 +270,7 @@ $('replycancel').onclick=()=>setReply(null);
 $('in').addEventListener('keydown',e=>{if(e.key==='Escape')setReply(null)});
 
 async function startChat(){
-  const my=++gen;history=[];busy=false;degradedNoted=false;msgCount=0;chatEnded=false;persona=makePersona();setReply(null);
+  const my=++gen;history=[];busy=false;degradedNoted=false;msgCount=0;chatEnded=false;chatMode=cfg.mode;persona=makePersona();setReply(null);
   $('log').innerHTML='';lock(true);setStatus('Connecting',false);
   const s=document.createElement('div');s.className='search';s.innerHTML='<div class="pulse"></div><div>Connecting...</div>';$('log').appendChild(s);
   await new Promise(r=>setTimeout(r,1200+Math.random()*1600));
@@ -290,7 +321,7 @@ async function callAPI(){
   try{
     r=await fetch('/api/chat',{method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({temperature:1,max_tokens:400,reasoning:{enabled:false},
+      body:JSON.stringify({mode:chatMode,
         messages:[{role:'system',content:persona},
         ...history.slice(-40).map(m=>({role:m.role==='user'?'user':'assistant',content:m.text}))]})});
   }catch(e){
@@ -298,7 +329,7 @@ async function callAPI(){
   }
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error('server unavailable');
-  if(r.headers.get('x-quality-worsened')&&!degradedNoted){degradedNoted=true;add('quality might worsen','sys')}
+  if(r.headers.get('x-quality-worsened')&&!degradedNoted){degradedNoted=true;add('chat quality might worsen','sys')}
   const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
   if(!t||!t.trim())throw new Error('server unavailable');
   return t.trim();
