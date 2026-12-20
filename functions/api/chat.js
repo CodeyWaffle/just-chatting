@@ -11,8 +11,8 @@
 // that chat quality might worsen.
 const NEMOTRON = { id: 'nvidia/nemotron-3.5-super-vl:free', maxTokens: 400, reasoningOff: true };
 const GEMMA = { id: 'google/gemma-4-31b-it:free', maxTokens: 400, reasoningOff: true };
-const GLM = { id: 'z-ai/glm-5.3:free', maxTokens: 800, reasoningOff: true };
-const LFM = { id: 'liquid/lfm-3-1.7b:free', maxTokens: 800, reasoningOff: true, degraded: true };
+const GLM = { id: 'z-ai/glm-5.3:free', maxTokens: 800, reasoningOff: false };
+const LFM = { id: 'liquid/lfm-3-1.7b:free', maxTokens: 800, reasoningOff: false, degraded: true };
 const CHAINS = {
   deep: [NEMOTRON, GEMMA, GLM, LFM],
   normal: [GEMMA, GLM, LFM],
@@ -53,16 +53,22 @@ async function tryModel(model, key, messages) {
   };
   if (model.reasoningOff) payload.reasoning = { enabled: false };
 
-  const upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+  const send = (body) => fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': 'Bearer ' + key,
       'X-Title': 'just-chatting',
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
   });
+  let upstream = await send(payload);
+  if (upstream.status === 400 && payload.reasoning) {
+    const retry = { ...payload };
+    delete retry.reasoning;
+    upstream = await send(retry);
+  }
   if (!upstream.ok) {
     if (upstream.status === 429) {
       const retryAfter = Number(upstream.headers.get('Retry-After'));
