@@ -329,7 +329,11 @@ async function callAPI(){
   }
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error('server unavailable');
-  if(r.headers.get('x-quality-worsened')&&!degradedNoted){degradedNoted=true;add('chat quality might worsen','sys')}
+  if(r.headers.get('x-quality-worsened')&&!degradedNoted){
+    degradedNoted=true;
+    const today=new Date().toDateString();
+    if(store.get('s_warn')!==today){store.set('s_warn',today);add('chat quality might worsen','sys')}
+  }
   const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
   if(!t||!t.trim())throw new Error('server unavailable');
   return t.trim();
