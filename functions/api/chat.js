@@ -9,10 +9,10 @@
 // OpenRouter chat models. When a reply falls back to the small model
 // (and the person did not pick the light selection), the page warns
 // that chat quality might worsen.
-const NEMOTRON = { id: 'nvidia/nemotron-3.5-super-vl:free', maxTokens: 400, reasoningOff: true };
-const GEMMA = { id: 'google/gemma-4-31b-it:free', maxTokens: 400, reasoningOff: true };
-const GLM = { id: 'z-ai/glm-5.3:free', maxTokens: 800, reasoningOff: false };
-const LFM = { id: 'liquid/lfm-3-1.7b:free', maxTokens: 800, reasoningOff: false, degraded: true };
+const NEMOTRON = { id: 'nvidia/nemotron-3.5-super-vl:free', maxTokens: 2000, reasoningOff: true };
+const GEMMA = { id: 'google/gemma-4-31b-it:free', maxTokens: 2000, reasoningOff: true };
+const GLM = { id: 'z-ai/glm-5.3:free', maxTokens: 2000, reasoningOff: false };
+const LFM = { id: 'liquid/lfm-3-1.7b:free', maxTokens: 2000, reasoningOff: false, degraded: true };
 const CHAINS = {
   deep: [NEMOTRON, GEMMA, GLM, LFM],
   normal: [GEMMA, GLM, LFM],
@@ -147,27 +147,3 @@ export async function onRequestPost(context) {
   return json({ error: 'server unavailable' }, 503);
 }
 
-// Temporary diagnostic: GET /api/chat reports whether the key is
-// configured and the free-model daily quota (numbers only, no key).
-export async function onRequestGet(context) {
-  const key = context.env.OPENROUTER_API_KEY;
-  if (!key) return json({ keyConfigured: false }, 503);
-  try {
-    const r = await fetch('https://openrouter.ai/api/v1/key', {
-      headers: { 'Authorization': 'Bearer ' + key },
-      signal: AbortSignal.timeout(10000),
-    });
-    const j = await r.json().catch(() => ({}));
-    const d = j.data || {};
-    return json({
-      keyConfigured: true,
-      upstreamStatus: r.status,
-      freeDaily: d.free_model_daily_requests || null,
-      usage: d.usage ?? null,
-      limit: d.limit ?? null,
-      limitRemaining: d.limit_remaining ?? null,
-    }, 200);
-  } catch {
-    return json({ keyConfigured: true, upstreamStatus: 0 }, 502);
-  }
-}
