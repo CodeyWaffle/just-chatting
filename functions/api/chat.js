@@ -11,17 +11,31 @@
 // that chat quality might worsen.
 const NEMOTRON = { id: 'nvidia/nemotron-3.5-super-vl:free', maxTokens: 400, reasoningOff: true };
 const GEMMA = { id: 'google/gemma-4-31b-it:free', maxTokens: 400, reasoningOff: true };
-const GLM = { id: 'z-ai/glm-5.3:free', maxTokens: 2000, reasoningOff: false };
-const LFM = { id: 'liquid/lfm-3-1.7b:free', maxTokens: 2000, reasoningOff: false, degraded: true };
+const GLM = { id: 'z-ai/glm-5.3:free', maxTokens: 800, reasoningOff: true };
+const LFM = { id: 'liquid/lfm-3-1.7b:free', maxTokens: 800, reasoningOff: true, degraded: true };
 const CHAINS = {
   deep: [NEMOTRON, GEMMA, GLM, LFM],
-  normal: [GLM, GEMMA, LFM],
-  stress: [LFM, GLM, GEMMA],
+  normal: [GEMMA, GLM, LFM],
+  stress: [LFM, GEMMA, GLM],
 };
 const MAX_MESSAGES = 41;
 const MAX_MESSAGE_CHARS = 4000;
 const MAX_TOTAL_CHARS = 24000;
 const ATTEMPT_TIMEOUT_MS = 25000;
+
+// Free-model requests are capped per minute and per day, and failed
+// attempts count too, so re-trying a model that just failed on every
+// message burns the quota and keeps the small fallback answering.
+// Remember recent failures (per function instance) and skip those
+// models for a short cooldown instead.
+const cooldowns = globalThis.__jcCooldowns || (globalThis.__jcCooldowns = new Map());
+function coolingDown(id) {
+  const until = cooldowns.get(id);
+  return !!until && until > Date.now();
+}
+function coolDown(id, ms) {
+  cooldowns.set(id, Date.now() + ms);
+}
 
 function json(body, status) {
   return new Response(JSON.stringify(body), {
@@ -49,7 +63,15 @@ async function tryModel(model, key, messages) {
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
   });
-  if (!upstream.ok) return null;
+  if (!upstream.ok) {
+    if (upstream.status === 429) {
+      const retryAfter = Number(upstream.headers.get('Retry-After'));
+      coolDown(model.id, Math.min(Math.max(retryAfter * 1000 || 45000, 15000), 180000));
+    } else if (upstream.status >= 500) {
+      coolDown(model.id, 30000);
+    }
+    return null;
+  }
 
   const text = await upstream.text();
   let parsed;
@@ -95,11 +117,18 @@ export async function onRequestPost(context) {
   // Models and generation settings are fixed here, server-side, so the
   // proxy cannot be used to call other (paid) models with this key.
   const mode = ['deep', 'normal', 'stress'].includes(body.mode) ? body.mode : 'normal';
-  for (const model of CHAINS[mode]) {
+  const chain = CHAINS[mode];
+  // Models not in cooldown first, in chain order. If every model is
+  // cooling down, try only the selection's own model rather than
+  // burning several capped requests that will likely fail anyway.
+  const ready = chain.filter((m) => !coolingDown(m.id));
+  const attempts = ready.length ? ready : [chain[0]];
+  for (const model of attempts) {
     let text = null;
     try {
       text = await tryModel(model, key, clean);
     } catch {
+      coolDown(model.id, 30000);
       text = null;
     }
     if (text) {
