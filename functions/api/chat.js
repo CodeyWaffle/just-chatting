@@ -11,12 +11,12 @@
 // that chat quality might worsen.
 const NEMOTRON = { id: 'nvidia/nemotron-3.5-super-vl:free', maxTokens: 2000, reasoningOff: true };
 const GEMMA = { id: 'google/gemma-4-31b-it:free', maxTokens: 2000, reasoningOff: true };
-const GLM = { id: 'z-ai/glm-5.3:free', maxTokens: 2000, reasoningOff: false };
+const GLM = { id: 'z-ai/glm-5.3:free', maxTokens: 2000, reasoningOff: false, timeoutMs: 45000 };
 const LFM = { id: 'liquid/lfm-3-1.7b:free', maxTokens: 2000, reasoningOff: false, degraded: true };
 const CHAINS = {
   deep: [NEMOTRON, GEMMA, GLM, LFM],
-  normal: [GEMMA, GLM, LFM],
-  stress: [LFM, GEMMA, GLM],
+  normal: [GEMMA, NEMOTRON, GLM, LFM],
+  stress: [LFM, GEMMA, NEMOTRON, GLM],
 };
 const MAX_MESSAGES = 41;
 const MAX_MESSAGE_CHARS = 4000;
@@ -61,7 +61,7 @@ async function tryModel(model, key, messages) {
       'X-Title': 'just-chatting',
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
+    signal: AbortSignal.timeout(model.timeoutMs || ATTEMPT_TIMEOUT_MS),
   });
   let upstream = await send(payload);
   if (upstream.status === 400 && payload.reasoning) {
@@ -69,6 +69,16 @@ async function tryModel(model, key, messages) {
     delete retry.reasoning;
     upstream = await send(retry);
   }
+  if (upstream.status === 429) {
+    // A busy shared pool often clears in a few seconds; honour a short
+    // retry hint once instead of dropping straight to a smaller model.
+    const hint = Number(upstream.headers.get('Retry-After'));
+    if (hint > 0 && hint <= 6) {
+      await new Promise((r) => setTimeout(r, hint * 1000 + 250));
+      upstream = await send(payload);
+    }
+  }
+  model.lastStatus = upstream.status;
   if (!upstream.ok) {
     if (upstream.status === 429) {
       const retryAfter = Number(upstream.headers.get('Retry-After'));
@@ -138,7 +148,10 @@ export async function onRequestPost(context) {
       text = null;
     }
     if (text) {
-      const headers = { 'Content-Type': 'application/json' };
+      const headers = {
+        'Content-Type': 'application/json',
+        'X-Upstream-Statuses': attempts.map((m) => m.lastStatus || 0).join(','),
+      };
       if (model.degraded && mode !== 'stress') headers['X-Quality-Worsened'] = '1';
       return new Response(text, { status: 200, headers });
     }
