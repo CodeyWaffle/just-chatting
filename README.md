@@ -14,9 +14,9 @@ so the proxy cannot be used to call other models with the key.
 
 The menu's chat selection routes each chat to a different model, and the
 page never sees model names — it only sends the selection. “I wanna think
-deep” goes to Nemotron 3.5 Super VL, “Discuss normal topics” to GLM 5.3,
+deep” goes to Nemotron 3.5 Super VL, “Discuss normal topics” to Gemma 4 31B,
 and “Just wanna chat without stress” to LFM3-1.7B, each with the other
-free models (including Gemma 4 31B) as fallbacks if it fails. When a
+free models (including GLM 5.3) as fallbacks if it fails. When a
 reply falls back to the small LFM3 model outside the light selection, the
 page shows “chat quality might worsen”. If every model fails, the page
 shows “server unavailable”.
